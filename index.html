@@ -1,0 +1,2434 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>巨貓吞噬城市 | Cat Devour</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1a1d24;
+      font-family: "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      color: #f8fafc;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: crosshair;
+    }
+
+    /* HUD */
+    .hud {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-card {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 12px 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      min-width: 240px;
+    }
+
+    .cat-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .tier-badge {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.5px;
+      box-shadow: 0 2px 8px rgba(234, 88, 12, 0.45);
+    }
+
+    .size-num {
+      font-size: 13px;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+
+    .weight-display {
+      font-size: 24px;
+      font-weight: 800;
+      color: #fde047;
+      line-height: 1.15;
+      margin-bottom: 8px;
+    }
+
+    .progress-wrap {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #fbbf24, #f97316);
+      border-radius: 999px;
+      transition: width 0.15s ease-out;
+    }
+
+    .next-tier-text {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .stats-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    /* Dash Bar */
+    .dash-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .dash-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #38bdf8;
+      min-width: 68px;
+    }
+
+    .dash-bar-bg {
+      flex: 1;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .dash-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      border-radius: 999px;
+    }
+
+    /* Top-right controls */
+    .top-right {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      display: flex;
+      gap: 8px;
+      z-index: 10;
+    }
+
+    .icon-btn {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.15s;
+    }
+
+    .icon-btn:hover {
+      background: rgba(30, 41, 59, 0.92);
+      transform: translateY(-1px);
+    }
+
+    /* Bottom controls hint */
+    .controls-hint {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 13px;
+      color: #cbd5e1;
+      pointer-events: none;
+      z-index: 10;
+      white-space: nowrap;
+    }
+
+    .kbd {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      margin: 0 2px;
+    }
+
+    /* Overlay Modal */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 14, 23, 0.76);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .modal {
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 22px;
+      padding: 32px 36px;
+      max-width: 460px;
+      width: 90%;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .modal-emoji {
+      font-size: 56px;
+      margin-bottom: 8px;
+    }
+
+    .modal h1 {
+      font-size: 28px;
+      font-weight: 900;
+      margin-bottom: 10px;
+      background: linear-gradient(135deg, #fde047, #fb923c);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .modal p {
+      font-size: 14px;
+      line-height: 1.65;
+      color: #cbd5e1;
+      margin-bottom: 18px;
+    }
+
+    .rule-list {
+      text-align: left;
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 22px;
+      font-size: 13px;
+      line-height: 1.7;
+      color: #e2e8f0;
+    }
+
+    .primary-btn {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 32px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(234, 88, 12, 0.4);
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+
+    .primary-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px rgba(234, 88, 12, 0.5);
+    }
+
+    .secondary-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      padding: 11px 22px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .secondary-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+      transform: translateY(-1px);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    /* Skin Selector */
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #94a3b8;
+      text-align: left;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .skin-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .skin-card {
+      background: rgba(15, 23, 42, 0.65);
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 8px 4px;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.15s, background 0.15s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .skin-card:hover:not(.locked) {
+      transform: translateY(-2px);
+      background: rgba(30, 41, 59, 0.9);
+    }
+
+    .skin-card.selected {
+      border-color: #fbbf24;
+      background: rgba(245, 158, 11, 0.18);
+    }
+
+    .skin-card.locked {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .skin-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .skin-name {
+      font-size: 11px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .skin-req {
+      font-size: 10px;
+      color: #94a3b8;
+      line-height: 1.2;
+    }
+
+    .skin-perk {
+      font-size: 12px;
+      color: #fde047;
+      background: rgba(250, 204, 21, 0.1);
+      border: 1px solid rgba(250, 204, 21, 0.25);
+      border-radius: 8px;
+      padding: 6px 10px;
+      margin-bottom: 18px;
+    }
+
+    /* Codex / Encyclopedia */
+    .codex-modal {
+      max-width: 600px;
+      max-height: 86vh;
+      overflow-y: auto;
+    }
+
+    .codex-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+      margin: 16px 0 20px;
+      text-align: left;
+    }
+
+    .codex-card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .codex-card.undiscovered {
+      opacity: 0.55;
+      border-style: dashed;
+    }
+
+    .codex-icon {
+      font-size: 26px;
+      margin-bottom: 4px;
+    }
+
+    .codex-card.undiscovered .codex-icon {
+      filter: brightness(0) invert(0.35);
+    }
+
+    .codex-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: #f8fafc;
+      margin-bottom: 2px;
+    }
+
+    .codex-meta {
+      font-size: 11px;
+      color: #38bdf8;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .codex-desc {
+      font-size: 11px;
+      color: #94a3b8;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- HUD -->
+  <div class="hud">
+    <div class="hud-card">
+      <div class="cat-title-row">
+        <span class="tier-badge" id="tierBadge">Lv.1 小奶貓</span>
+        <span class="size-num" id="sizeNum">體型 Size: 14</span>
+      </div>
+      <div class="weight-display" id="weightDisplay">4.2 kg</div>
+      <div class="progress-wrap">
+        <div class="progress-bar" id="tierProgress"></div>
+      </div>
+      <div class="next-tier-text" id="nextTierText">距離下一階段還需吞噬成長</div>
+      <div class="next-tier-text" id="statusWarning" style="color:#f87171;font-weight:700;margin-top:4px;display:none;"></div>
+    </div>
+
+    <div class="hud-card">
+      <div class="stats-row">
+        <div class="stat-item">
+          <span class="stat-label">已吞噬數量</span>
+          <span class="stat-value" id="eatenCount">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">地圖破壞率</span>
+          <span class="stat-value" id="mapProgress" style="color:#4ade80;">0%</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">連擊 Combo</span>
+          <span class="stat-value" id="comboCount" style="color:#fb923c;">0x</span>
+        </div>
+      </div>
+      <div class="next-tier-text" id="hqStatusText" style="margin-top:6px;color:#38bdf8;font-weight:700;">🏛️ 警察總部尚存（目標：破壞地圖 80%）</div>
+      <div class="dash-wrap">
+        <span class="dash-label" id="dashLabel">撲擊就緒</span>
+        <div class="dash-bar-bg">
+          <div class="dash-bar-fill" id="dashBar"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Right Buttons -->
+  <div class="top-right">
+    <button class="icon-btn" id="codexBtn">📖 圖鑑</button>
+    <button class="icon-btn" id="pauseBtn">⏸️ 暫停 (ESC)</button>
+    <button class="icon-btn" id="soundBtn">🔊 音效: 開</button>
+    <button class="icon-btn" id="resetBtn">🔄 重新開始</button>
+  </div>
+
+  <!-- Bottom Hint -->
+  <div class="controls-hint">
+    <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> 移動 ・
+    <span class="kbd">空白鍵</span> / <span class="kbd">左鍵</span> 貓咪撲擊 ・
+    <span class="kbd">ESC</span> 暫停選單 ・
+    吞噬 <span style="color:#4ade80;font-weight:700;">Size 小於你</span> 的目標！
+  </div>
+
+  <!-- Start Modal -->
+  <div class="overlay" id="startOverlay">
+    <div class="modal" style="max-width:520px;">
+      <div class="modal-emoji">🐱</div>
+      <h1>巨貓吞噬城市</h1>
+      <p>吃掉驚慌逃竄的路人、外送員、車輛甚至 101 大樓，成長為毀天滅地的超級巨貓！</p>
+      <div class="rule-list">
+        • <b>WASD</b>：八方向自由移動，貓咪會平滑轉向。<br>
+        • <b>空白鍵 / 左鍵</b>：發動「貓咪撲擊」，快速衝刺並吞噬路徑目標。<br>
+        • <b>警車與小黃瓜</b>：變大後警車會發射麻醉槍（減速 2 秒＋扣體型）；踩到綠色<b>小黃瓜</b>會嚇到彈飛並失控 1 秒！<br>
+        • <b>ESC 鍵</b>：隨時開啟暫停選單。
+      </div>
+
+      <div class="section-title">
+        <span>選擇貓咪花色</span>
+        <span id="totalHumansLabel" style="color:#fbbf24;">累積吞噬人數：0</span>
+      </div>
+      <div class="skin-grid" id="skinGrid"></div>
+      <div class="skin-perk" id="skinPerkText">被動技能：初始體型 +10%</div>
+
+      <div class="btn-row">
+        <button class="primary-btn" id="startBtn">開始遊戲 (Start)</button>
+        <button class="secondary-btn" id="startCodexBtn">📖 吞噬圖鑑</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Modal -->
+  <div class="overlay hidden" id="pauseOverlay">
+    <div class="modal">
+      <div class="modal-emoji">⏸️</div>
+      <h1>遊戲暫停</h1>
+      <p>貓咪正在伸懶腰休息中…</p>
+      <div class="btn-row" style="flex-direction:column;">
+        <button class="primary-btn" id="resumeBtn">▶ 繼續遊戲</button>
+        <button class="secondary-btn" id="pauseCodexBtn">📖 查看吞噬圖鑑</button>
+        <button class="secondary-btn" id="pauseRestartBtn">🔄 重新開始</button>
+        <button class="secondary-btn" id="backToTitleBtn">🏠 回到開始畫面</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Modal -->
+  <div class="overlay hidden" id="victoryOverlay">
+    <div class="modal">
+      <div class="modal-emoji">🏆</div>
+      <h1>稱霸城市・勝利！</h1>
+      <p>你已成功吞噬超過 80% 的城市建築，成為無可爭議的終極巨貓！</p>
+      <div class="rule-list" id="victoryStats" style="text-align:center;font-size:15px;line-height:1.9;"></div>
+      <div class="btn-row">
+        <button class="primary-btn" id="victoryRestartBtn">🔄 再玩一局</button>
+        <button class="secondary-btn" id="victoryTitleBtn">🏠 回到開始畫面</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Encyclopedia / Codex Modal -->
+  <div class="overlay hidden" id="codexOverlay">
+    <div class="modal codex-modal">
+      <div class="modal-emoji" style="font-size:40px;">📖</div>
+      <h1>吞噬百科圖鑑</h1>
+      <p id="codexProgressText">已收集 0 / 8 種目標</p>
+      <div class="codex-grid" id="codexGrid"></div>
+      <button class="primary-btn" id="closeCodexBtn">關閉圖鑑</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      // HUD elements
+      const tierBadgeEl = document.getElementById("tierBadge");
+      const sizeNumEl = document.getElementById("sizeNum");
+      const weightDisplayEl = document.getElementById("weightDisplay");
+      const tierProgressEl = document.getElementById("tierProgress");
+      const nextTierTextEl = document.getElementById("nextTierText");
+      const statusWarningEl = document.getElementById("statusWarning");
+      const eatenCountEl = document.getElementById("eatenCount");
+      const mapProgressEl = document.getElementById("mapProgress");
+      const hqStatusTextEl = document.getElementById("hqStatusText");
+      const comboCountEl = document.getElementById("comboCount");
+      const dashLabelEl = document.getElementById("dashLabel");
+      const dashBarEl = document.getElementById("dashBar");
+      const soundBtn = document.getElementById("soundBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const pauseBtn = document.getElementById("pauseBtn");
+      const codexBtn = document.getElementById("codexBtn");
+      const startOverlay = document.getElementById("startOverlay");
+      const pauseOverlay = document.getElementById("pauseOverlay");
+      const victoryOverlay = document.getElementById("victoryOverlay");
+      const victoryStatsEl = document.getElementById("victoryStats");
+      const victoryRestartBtn = document.getElementById("victoryRestartBtn");
+      const victoryTitleBtn = document.getElementById("victoryTitleBtn");
+      const codexOverlay = document.getElementById("codexOverlay");
+      const startBtn = document.getElementById("startBtn");
+      const startCodexBtn = document.getElementById("startCodexBtn");
+      const resumeBtn = document.getElementById("resumeBtn");
+      const pauseCodexBtn = document.getElementById("pauseCodexBtn");
+      const pauseRestartBtn = document.getElementById("pauseRestartBtn");
+      const backToTitleBtn = document.getElementById("backToTitleBtn");
+      const closeCodexBtn = document.getElementById("closeCodexBtn");
+      const skinGridEl = document.getElementById("skinGrid");
+      const skinPerkTextEl = document.getElementById("skinPerkText");
+      const totalHumansLabelEl = document.getElementById("totalHumansLabel");
+      const codexGridEl = document.getElementById("codexGrid");
+      const codexProgressTextEl = document.getElementById("codexProgressText");
+
+      // Resize canvas
+      let viewW = window.innerWidth;
+      let viewH = window.innerHeight;
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        canvas.width = viewW * dpr;
+        canvas.height = viewH * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      // Web Audio Synthesizer (zero external assets)
+      let soundEnabled = true;
+      let audioCtx = null;
+      function ensureAudio() {
+        if (!audioCtx && soundEnabled) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+      }
+
+      function playTone(type, freqStart, freqEnd, duration, vol = 0.12) {
+        if (!soundEnabled) return;
+        ensureAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freqStart, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      function sfxEat(big = false) {
+        playTone("triangle", big ? 280 : 480, big ? 540 : 880, big ? 0.14 : 0.09, 0.13);
+      }
+      function sfxDash() {
+        playTone("sine", 240, 620, 0.16, 0.1);
+      }
+      function sfxHit() {
+        playTone("sawtooth", 170, 55, 0.22, 0.15);
+      }
+      function sfxLevelUp() {
+        playTone("triangle", 440, 660, 0.12, 0.12);
+        setTimeout(() => playTone("triangle", 660, 990, 0.2, 0.12), 110);
+      }
+      function sfxStartle() {
+        playTone("sawtooth", 520, 980, 0.18, 0.14);
+      }
+      function sfxShoot() {
+        playTone("square", 620, 260, 0.08, 0.07);
+      }
+
+      soundBtn.addEventListener("click", () => {
+        soundEnabled = !soundEnabled;
+        soundBtn.textContent = soundEnabled ? "🔊 音效: 開" : "🔇 音效: 關";
+      });
+
+      // World Constants
+      const WORLD_SIZE = 3200;
+      const BLOCK_STRIDE = 400; // road + city block
+      const ROAD_WIDTH = 110;
+      const BLOCK_SIZE = BLOCK_STRIDE - ROAD_WIDTH; // 290
+
+      // Cat Tiers
+      const TIERS = [
+        { minSize: 0,   name: "Lv.1 小奶貓",     color: "#fb923c" },
+        { minSize: 22,  name: "Lv.2 胖橘貓",     color: "#f97316" },
+        { minSize: 42,  name: "Lv.3 巨無霸貓",   color: "#ea580c" },
+        { minSize: 70,  name: "Lv.4 哥吉拉貓",   color: "#dc2626" },
+        { minSize: 105, name: "Lv.5 都市吞噬神", color: "#c026d3" },
+        { minSize: 150, name: "Lv.6 宇宙大貓",   color: "#7c3aed" }
+      ];
+
+      // Cat Skins / Breeds & Passives
+      const SKINS = [
+        { id: "orange", name: "橘貓",   req: 0,   color: "#fb923c", perk: "被動技能：初始體型 +10%（Size 15.4 開局）" },
+        { id: "calico", name: "三花貓", req: 15,  color: "#fef3c7", perk: "被動技能：吞噬成長量 +12%" },
+        { id: "tuxedo", name: "賓士貓", req: 40,  color: "#1e293b", perk: "被動技能：撲擊（Dash）冷卻時間 -20%" },
+        { id: "black",  name: "黑貓",   req: 80,  color: "#09090b", perk: "被動技能：夜間視野更廣（鏡頭額外拉遠 15%）＋移速 +8%" },
+        { id: "cyber",  name: "機械貓", req: 140, color: "#94a3b8", perk: "被動技能：抗控制強化（麻醉與小黃瓜控制時間 -40%）" }
+      ];
+
+      // Encyclopedia / Codex Entries
+      const CODEX_ITEMS = [
+        { id: "pedestrian",  icon: "🚶", name: "路人",     size: "Size 6–10",    desc: "在城市街區散步的市民，看到巨貓會驚慌逃竄。" },
+        { id: "delivery",    icon: "🛵", name: "外送員",   size: "Size 12–16",   desc: "揹著保溫箱急速穿梭的外送員，吃掉他能獲得較多成長！" },
+        { id: "kiosk",       icon: "🏪", name: "街邊小店", size: "Size 16–48",   desc: "書報攤、超商與民宅，是貓咪長大後的第一批建築點心。" },
+        { id: "car",         icon: "🚗", name: "城市車輛", size: "Size 28–58",   desc: "在馬路上行駛的轎車與大卡車，體型不足時小心被撞飛！" },
+        { id: "police",      icon: "🚓", name: "警車",     size: "Size 34–42",   desc: "會與貓咪保持距離並發射麻醉槍的反擊單位，長大後可反殺吞噬。" },
+        { id: "policeHQ",    icon: "🏛️", name: "警察總部", size: "Size 90",      desc: "巨大的警政核心建築，吞噬後將徹底瓦解警力並使小黃瓜無效化！" },
+        { id: "helicopter",  icon: "🚁", name: "直升機",   size: "Size 55–68",   desc: "無視地形在空中盤旋的支援直升機，巨貓跳躍撲擊的夢幻獵物。" },
+        { id: "skyscraper",  icon: "🏢", name: "辦公大樓", size: "Size 62–90",   desc: "高聳的城市商辦大樓，吞噬時會伴隨劇烈震動。" },
+        { id: "building101", icon: "🗼", name: "101 大樓", size: "Size 115–135", desc: "城市最高地標！唯有成為超級巨貓才能將它一口吞下。" }
+      ];
+
+      // Persistent Save Data
+      const SAVE_KEY = "catDevourSave_v1";
+      let saveData = {
+        totalHumansEaten: 0,
+        selectedSkin: "orange",
+        codex: {}
+      };
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          saveData = { ...saveData, ...parsed, codex: parsed.codex || {} };
+        }
+      } catch (_) {}
+
+      function persistSave() {
+        try {
+          localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+        } catch (_) {}
+      }
+
+      function unlockCodex(id) {
+        if (!id) return;
+        const isNew = !saveData.codex[id];
+        saveData.codex[id] = (saveData.codex[id] || 0) + 1;
+        persistSave();
+        if (isNew) {
+          const item = CODEX_ITEMS.find(c => c.id === id);
+          if (item) {
+            addPopup(cat.x, cat.y - cat.radius - 28, `📖 解鎖圖鑑：${item.name}！`, "#a78bfa");
+          }
+        }
+      }
+
+      function renderSkinSelector() {
+        totalHumansLabelEl.textContent = `累積吞噬人數：${saveData.totalHumansEaten}`;
+        skinGridEl.innerHTML = "";
+        for (const s of SKINS) {
+          const unlocked = saveData.totalHumansEaten >= s.req;
+          const card = document.createElement("div");
+          card.className = `skin-card ${unlocked ? "" : "locked"} ${saveData.selectedSkin === s.id ? "selected" : ""}`;
+          card.innerHTML = `
+            <div class="skin-dot" style="background:${s.color};"></div>
+            <div class="skin-name">${s.name}</div>
+            <div class="skin-req">${unlocked ? "已解鎖" : `吃 ${s.req} 人`}</div>
+          `;
+          if (unlocked) {
+            card.addEventListener("click", () => {
+              saveData.selectedSkin = s.id;
+              persistSave();
+              renderSkinSelector();
+            });
+          }
+          skinGridEl.appendChild(card);
+        }
+        const activeSkin = SKINS.find(s => s.id === saveData.selectedSkin) || SKINS[0];
+        skinPerkTextEl.textContent = activeSkin.perk;
+      }
+
+      function renderCodex() {
+        const discoveredCount = CODEX_ITEMS.filter(item => (saveData.codex[item.id] || 0) > 0).length;
+        codexProgressTextEl.textContent = `已收集 ${discoveredCount} / ${CODEX_ITEMS.length} 種目標`;
+        codexGridEl.innerHTML = "";
+        for (const item of CODEX_ITEMS) {
+          const count = saveData.codex[item.id] || 0;
+          const found = count > 0;
+          const card = document.createElement("div");
+          card.className = `codex-card ${found ? "" : "undiscovered"}`;
+          card.innerHTML = `
+            <div class="codex-icon">${item.icon}</div>
+            <div class="codex-name">${found ? item.name : "???"}</div>
+            <div class="codex-meta">${found ? `${item.size} ・ 已吃 ${count} 次` : "尚未吞噬"}</div>
+            <div class="codex-desc">${found ? item.desc : "在城市中探索並吞噬此目標即可解鎖圖鑑！"}</div>
+          `;
+          codexGridEl.appendChild(card);
+        }
+      }
+
+      // Input state
+      const keys = {};
+      window.addEventListener("keydown", (e) => {
+        const k = e.key.toLowerCase();
+        keys[k] = true;
+        if (e.code === "Space") {
+          e.preventDefault();
+          if (gameState === "PLAYING") triggerDash();
+        } else if (e.code === "Escape") {
+          e.preventDefault();
+          if (!codexOverlay.classList.contains("hidden")) {
+            codexOverlay.classList.add("hidden");
+            return;
+          }
+          if (gameState === "PLAYING") setGameState("PAUSED");
+          else if (gameState === "PAUSED") setGameState("PLAYING");
+        }
+      });
+      window.addEventListener("keyup", (e) => {
+        keys[e.key.toLowerCase()] = false;
+      });
+      canvas.addEventListener("mousedown", (e) => {
+        if (e.button === 0 && gameState === "PLAYING") {
+          triggerDash();
+        }
+      });
+
+      // Game State Machine: "START" | "PLAYING" | "PAUSED" | "VICTORY"
+      let gameState = "START";
+      function formatDuration(sec) {
+        const mins = Math.floor(sec / 60);
+        const secs = Math.floor(sec % 60);
+        const tenths = Math.floor((sec * 10) % 10);
+        return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${tenths}`;
+      }
+
+      function setGameState(nextState) {
+        gameState = nextState;
+        startOverlay.classList.toggle("hidden", nextState !== "START");
+        pauseOverlay.classList.toggle("hidden", nextState !== "PAUSED");
+        victoryOverlay.classList.toggle("hidden", nextState !== "VICTORY");
+        if (nextState === "START") renderSkinSelector();
+        if (nextState === "VICTORY") {
+          const pct = Math.min(100, Math.round(((totalBuildingsAtStart - buildings.length) / Math.max(1, totalBuildingsAtStart)) * 100));
+          victoryStatsEl.innerHTML = `
+            ⏱️ <b>破關時長</b>：<span style="color:#fde047;font-size:20px;">${formatDuration(elapsedTime)}</span><br>
+            🐱 <b>最終體型</b>：Size ${Math.floor(cat.size)} (${formatWeight(cat.size)})<br>
+            🍽️ <b>總吞噬數</b>：${eatenCount} 個目標<br>
+            🏙️ <b>地圖破壞率</b>：${pct}%
+          `;
+        }
+      }
+
+      let cat, humans, cars, policeCars, helicopters, bullets, cucumbers, buildings, particles, popups, roadCoords;
+      let camera = { x: WORLD_SIZE / 2, y: WORLD_SIZE / 2, zoom: 1.35 };
+      let eatenCount = 0;
+      let combo = 0;
+      let comboTimer = 0;
+      let lastTierIdx = 0;
+      let spawnTimer = 0;
+      let policeSpawnTimer = 0;
+      let heliSpawnTimer = 0;
+      let policeHQDestroyed = false;
+      let totalBuildingsAtStart = 1;
+      let elapsedTime = 0;
+
+      function rand(min, max) {
+        return Math.random() * (max - min) + min;
+      }
+      function randInt(min, max) {
+        return Math.floor(rand(min, max + 1));
+      }
+      function clamp(v, min, max) {
+        return Math.max(min, Math.min(max, v));
+      }
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+      function lerpAngle(a, b, t) {
+        let diff = b - a;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        return a + diff * t;
+      }
+
+      // Generate City Map (roads + buildings)
+      function buildCity() {
+        roadCoords = [];
+        for (let pos = 0; pos <= WORLD_SIZE; pos += BLOCK_STRIDE) {
+          roadCoords.push(pos);
+        }
+
+        buildings = [];
+        const buildingPalette = [
+          { minS: 16, maxS: 22, codexId: "kiosk",       roofs: ["#ef4444", "#f59e0b", "#10b981"] },
+          { minS: 34, maxS: 48, codexId: "kiosk",       roofs: ["#64748b", "#3b82f6", "#0ea5e9"] },
+          { minS: 62, maxS: 88, codexId: "skyscraper",  roofs: ["#475569", "#334155", "#1e293b"] },
+          { minS: 115, maxS: 135, codexId: "building101", roofs: ["#0f766e", "#115e59", "#134e4a"] }
+        ];
+
+        const centerX = WORLD_SIZE / 2;
+        const centerY = WORLD_SIZE / 2;
+
+        for (let bx = 0; bx < roadCoords.length - 1; bx++) {
+          for (let by = 0; by < roadCoords.length - 1; by++) {
+            const blockLeft = roadCoords[bx] + ROAD_WIDTH / 2 + 16;
+            const blockTop = roadCoords[by] + ROAD_WIDTH / 2 + 16;
+            const usable = BLOCK_SIZE - 32;
+
+            // Leave central spawn plaza mostly open
+            const blockCenterX = blockLeft + usable / 2;
+            const blockCenterY = blockTop + usable / 2;
+            const distFromCenter = Math.hypot(blockCenterX - centerX, blockCenterY - centerY);
+
+            // Place Giant Police HQ in block (5, 5) -> around (2200, 2200)
+            if (bx === 5 && by === 5) {
+              const hqW = usable - 16;
+              const hqH = usable - 16;
+              const hqX = blockLeft + 8;
+              const hqY = blockTop + 8;
+              buildings.push({
+                x: hqX, y: hqY, w: hqW, h: hqH,
+                cx: hqX + hqW / 2,
+                cy: hqY + hqH / 2,
+                size: 90,
+                codexId: "policeHQ",
+                is101: false,
+                isPoliceHQ: true,
+                roof: "#1e3a8a",
+                heightVis: 34,
+                windows: true
+              });
+              continue;
+            }
+
+            // Place 2 to 4 buildings in a 2x2 sub-grid inside each city block
+            const sub = usable / 2 - 8;
+            for (let sx = 0; sx < 2; sx++) {
+              for (let sy = 0; sy < 2; sy++) {
+                if (distFromCenter < 260 && sx === 0 && sy === 0) continue;
+                if (Math.random() < 0.16) continue; // open park space
+
+                let tierPick;
+                if (distFromCenter < 480) {
+                  tierPick = Math.random() < 0.65 ? 0 : 1; // smaller buildings near start
+                } else {
+                  const r = Math.random();
+                  if (r < 0.25) tierPick = 0;
+                  else if (r < 0.55) tierPick = 1;
+                  else if (r < 0.82) tierPick = 2;
+                  else tierPick = 3;
+                }
+
+                const spec = buildingPalette[tierPick];
+                const size = Math.round(rand(spec.minS, spec.maxS));
+                const w = clamp(size * 1.15 + rand(6, 16), 28, sub);
+                const h = clamp(size * 1.15 + rand(6, 16), 28, sub);
+                const x = blockLeft + sx * (sub + 16) + (sub - w) / 2;
+                const y = blockTop + sy * (sub + 16) + (sub - h) / 2;
+                const roof = spec.roofs[randInt(0, spec.roofs.length - 1)];
+
+                buildings.push({
+                  x, y, w, h,
+                  cx: x + w / 2,
+                  cy: y + h / 2,
+                  size,
+                  codexId: spec.codexId,
+                  is101: spec.codexId === "building101",
+                  roof,
+                  heightVis: clamp(size * 0.28, 6, 42),
+                  windows: tierPick >= 2
+                });
+              }
+            }
+          }
+        }
+      }
+
+      function spawnHuman(nearCenter = false) {
+        let x, y;
+        if (nearCenter) {
+          x = WORLD_SIZE / 2 + rand(-550, 550);
+          y = WORLD_SIZE / 2 + rand(-550, 550);
+        } else {
+          x = rand(80, WORLD_SIZE - 80);
+          y = rand(80, WORLD_SIZE - 80);
+        }
+        // Avoid spawning inside buildings
+        for (const b of buildings) {
+          if (x > b.x - 10 && x < b.x + b.w + 10 && y > b.y - 10 && y < b.y + b.h + 10) {
+            return;
+          }
+        }
+        const isDelivery = Math.random() < 0.22;
+        const size = isDelivery ? randInt(12, 16) : randInt(6, 10);
+        const shirts = ["#38bdf8", "#f472b6", "#a3e635", "#facc15", "#f87171", "#c084fc", "#ffffff"];
+        humans.push({
+          x, y,
+          size,
+          isDelivery,
+          codexId: isDelivery ? "delivery" : "pedestrian",
+          radius: size * 0.88,
+          angle: rand(0, Math.PI * 2),
+          speed: isDelivery ? rand(75, 105) : rand(42, 68),
+          fleeSpeed: isDelivery ? rand(145, 175) : rand(115, 145),
+          shirt: isDelivery ? "#f43f5e" : shirts[randInt(0, shirts.length - 1)],
+          skin: ["#fde68a", "#fed7aa", "#d97706"][randInt(0, 2)],
+          walkPhase: rand(0, 10),
+          wanderTimer: rand(0.5, 2.5),
+          panicking: false
+        });
+      }
+
+      function spawnCar() {
+        const horiz = Math.random() < 0.5;
+        const laneOffset = ROAD_WIDTH * 0.24;
+        const types = [
+          { name: "scooter", size: randInt(17, 22), len: 28, wid: 16, speed: rand(190, 240), colors: ["#22d3ee", "#facc15", "#f43f5e"] },
+          { name: "sedan",   size: randInt(28, 36), len: 48, wid: 24, speed: rand(165, 215), colors: ["#3b82f6", "#ef4444", "#10b981", "#e2e8f0", "#f59e0b"] },
+          { name: "truck",   size: randInt(46, 58), len: 74, wid: 30, speed: rand(130, 165), colors: ["#6366f1", "#ec4899", "#14b8a6", "#f97316"] }
+        ];
+        const r = Math.random();
+        const t = r < 0.35 ? types[0] : (r < 0.78 ? types[1] : types[2]);
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        const roadIdx = randInt(1, roadCoords.length - 2);
+        const roadCenter = roadCoords[roadIdx];
+
+        let x, y, vx, vy, angle;
+        if (horiz) {
+          y = roadCenter + (dir === 1 ? laneOffset : -laneOffset);
+          x = dir === 1 ? -60 : WORLD_SIZE + 60;
+          vx = dir * t.speed;
+          vy = 0;
+          angle = dir === 1 ? 0 : Math.PI;
+        } else {
+          x = roadCenter + (dir === 1 ? -laneOffset : laneOffset);
+          y = dir === 1 ? -60 : WORLD_SIZE + 60;
+          vx = 0;
+          vy = dir * t.speed;
+          angle = dir === 1 ? Math.PI / 2 : -Math.PI / 2;
+        }
+
+        cars.push({
+          x, y, vx, vy, angle,
+          size: t.size,
+          len: t.len,
+          wid: t.wid,
+          radius: (t.len + t.wid) * 0.28,
+          color: t.colors[randInt(0, t.colors.length - 1)]
+        });
+      }
+
+      function spawnCucumber() {
+        for (let attempt = 0; attempt < 15; attempt++) {
+          const x = rand(90, WORLD_SIZE - 90);
+          const y = rand(90, WORLD_SIZE - 90);
+          if (Math.hypot(x - cat.x, y - cat.y) < 180) continue;
+          let inside = false;
+          for (const b of buildings) {
+            if (x > b.x - 16 && x < b.x + b.w + 16 && y > b.y - 16 && y < b.y + b.h + 16) {
+              inside = true;
+              break;
+            }
+          }
+          if (!inside) {
+            cucumbers.push({
+              x, y,
+              radius: 14,
+              angle: rand(0, Math.PI * 2),
+              bobPhase: rand(0, Math.PI * 2)
+            });
+            return;
+          }
+        }
+      }
+
+      function spawnPoliceCar() {
+        const edge = randInt(0, 3);
+        let x, y;
+        if (edge === 0) { x = rand(60, WORLD_SIZE - 60); y = 20; }
+        else if (edge === 1) { x = WORLD_SIZE - 20; y = rand(60, WORLD_SIZE - 60); }
+        else if (edge === 2) { x = rand(60, WORLD_SIZE - 60); y = WORLD_SIZE - 20; }
+        else { x = 20; y = rand(60, WORLD_SIZE - 60); }
+
+        const size = randInt(34, 42);
+        policeCars.push({
+          x, y,
+          angle: Math.atan2(cat.y - y, cat.x - x),
+          size,
+          len: 52,
+          wid: 26,
+          radius: 22,
+          speed: 175,
+          fireTimer: rand(1.0, 2.0),
+          sirenPhase: rand(0, Math.PI * 2)
+        });
+      }
+
+      function spawnHelicopter() {
+        const edge = randInt(0, 3);
+        let x, y;
+        if (edge === 0) { x = rand(80, WORLD_SIZE - 80); y = -40; }
+        else if (edge === 1) { x = WORLD_SIZE + 40; y = rand(80, WORLD_SIZE - 80); }
+        else if (edge === 2) { x = rand(80, WORLD_SIZE - 80); y = WORLD_SIZE + 40; }
+        else { x = -40; y = rand(80, WORLD_SIZE - 80); }
+
+        const targetX = rand(400, WORLD_SIZE - 400);
+        const targetY = rand(400, WORLD_SIZE - 400);
+        const angle = Math.atan2(targetY - y, targetX - x);
+        const speed = rand(150, 195);
+        helicopters.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          angle,
+          size: randInt(55, 68),
+          radius: 34,
+          rotorAngle: rand(0, Math.PI * 2),
+          codexId: "helicopter"
+        });
+      }
+
+      function resetGame() {
+        buildCity();
+        const startSize = saveData.selectedSkin === "orange" ? 15.4 : 14;
+        cat = {
+          x: WORLD_SIZE / 2,
+          y: WORLD_SIZE / 2,
+          vx: 0,
+          vy: 0,
+          angle: -Math.PI / 2,
+          size: startSize,
+          targetSize: startSize,
+          radius: startSize,
+          walkPhase: 0,
+          dashTimer: 0,
+          dashCooldown: 0,
+          dashDirX: 0,
+          dashDirY: -1,
+          invulnTimer: 0,
+          slowTimer: 0,
+          stunTimer: 0,
+          knockVx: 0,
+          knockVy: 0,
+          afterimages: []
+        };
+        humans = [];
+        cars = [];
+        policeCars = [];
+        helicopters = [];
+        bullets = [];
+        cucumbers = [];
+        particles = [];
+        popups = [];
+        eatenCount = 0;
+        combo = 0;
+        comboTimer = 0;
+        lastTierIdx = 0;
+        policeSpawnTimer = 0;
+        heliSpawnTimer = 0;
+        policeHQDestroyed = false;
+        elapsedTime = 0;
+        totalBuildingsAtStart = buildings.length;
+
+        for (let i = 0; i < 45; i++) spawnHuman(true);
+        for (let i = 0; i < 95; i++) spawnHuman(false);
+        for (let i = 0; i < 20; i++) spawnCucumber();
+        for (let i = 0; i < 22; i++) {
+          spawnCar();
+          // Pre-advance cars onto the map
+          const c = cars[cars.length - 1];
+          const step = rand(2, 12);
+          c.x += c.vx * step;
+          c.y += c.vy * step;
+        }
+
+        camera.x = cat.x;
+        camera.y = cat.y;
+        camera.zoom = 1.35;
+        updateHUD();
+
+        // Check Victory: 80% of map buildings devoured
+        const destructionRatio = (totalBuildingsAtStart - buildings.length) / Math.max(1, totalBuildingsAtStart);
+        if (destructionRatio >= 0.8) {
+          sfxLevelUp();
+          setGameState("VICTORY");
+        }
+      }
+
+      function getDashMaxCooldown() {
+        return saveData.selectedSkin === "tuxedo" ? 0.72 : 0.9;
+      }
+
+      function triggerDash() {
+        if (cat.stunTimer > 0 || cat.dashCooldown > 0 || cat.dashTimer > 0) return;
+        cat.dashTimer = 0.22;
+        cat.dashCooldown = getDashMaxCooldown();
+        cat.dashDirX = Math.cos(cat.angle);
+        cat.dashDirY = Math.sin(cat.angle);
+        sfxDash();
+        spawnParticles(cat.x, cat.y, "#38bdf8", 10, 120);
+      }
+
+      function spawnParticles(x, y, color, count, speed = 100) {
+        for (let i = 0; i < count; i++) {
+          const a = rand(0, Math.PI * 2);
+          const s = rand(speed * 0.3, speed);
+          particles.push({
+            x, y,
+            vx: Math.cos(a) * s,
+            vy: Math.sin(a) * s,
+            life: rand(0.25, 0.55),
+            maxLife: 0.55,
+            size: rand(3, 7),
+            color
+          });
+        }
+      }
+
+      function addPopup(x, y, text, color = "#fde047") {
+        popups.push({
+          x, y,
+          text,
+          color,
+          life: 0.85,
+          maxLife: 0.85
+        });
+      }
+
+      function getTierIndex(size) {
+        let idx = 0;
+        for (let i = 0; i < TIERS.length; i++) {
+          if (size >= TIERS[i].minSize) idx = i;
+        }
+        return idx;
+      }
+
+      function formatWeight(size) {
+        // Exponential weight feel: small cat ~4kg, skyscraper cat ~tons!
+        const kg = Math.pow(size / 8.5, 2.75) * 1.1;
+        if (kg < 1000) return `${kg.toFixed(1)} kg`;
+        return `${(kg / 1000).toFixed(2)} 噸`;
+      }
+
+      function updateHUD() {
+        const idx = getTierIndex(cat.size);
+        const tier = TIERS[idx];
+        const nextTier = TIERS[idx + 1];
+
+        tierBadgeEl.textContent = tier.name;
+        tierBadgeEl.style.background = `linear-gradient(135deg, ${tier.color}, #ea580c)`;
+        sizeNumEl.textContent = `體型 Size: ${Math.floor(cat.size)}`;
+        weightDisplayEl.textContent = formatWeight(cat.size);
+        eatenCountEl.textContent = eatenCount;
+        const destructionPct = Math.min(100, ((totalBuildingsAtStart - buildings.length) / Math.max(1, totalBuildingsAtStart)) * 100);
+        mapProgressEl.textContent = `${destructionPct.toFixed(0)}%`;
+        comboCountEl.textContent = `${combo}x`;
+
+        if (policeHQDestroyed) {
+          hqStatusTextEl.textContent = "🎉 警察總部已摧毀！警力撤退・小黃瓜無效化";
+          hqStatusTextEl.style.color = "#4ade80";
+        } else {
+          hqStatusTextEl.textContent = `🏛️ 警察總部尚存 (Size 90) ・ 破關目標 80% (${formatDuration(elapsedTime)})`;
+          hqStatusTextEl.style.color = "#38bdf8";
+        }
+
+        if (nextTier) {
+          const span = nextTier.minSize - tier.minSize;
+          const pct = clamp(((cat.size - tier.minSize) / span) * 100, 0, 100);
+          tierProgressEl.style.width = `${pct.toFixed(1)}%`;
+          nextTierTextEl.textContent = `下一階段「${nextTier.name}」需 Size ${nextTier.minSize}`;
+        } else {
+          tierProgressEl.style.width = "100%";
+          nextTierTextEl.textContent = "已達最高體型等級！盡情吞噬整座城市吧！";
+        }
+
+        const dashReady = 1 - clamp(cat.dashCooldown / getDashMaxCooldown(), 0, 1);
+        dashBarEl.style.width = `${(dashReady * 100).toFixed(0)}%`;
+        if (cat.dashTimer > 0) {
+          dashLabelEl.textContent = "撲擊中！";
+          dashLabelEl.style.color = "#fde047";
+        } else if (dashReady >= 1) {
+          dashLabelEl.textContent = "撲擊就緒";
+          dashLabelEl.style.color = "#38bdf8";
+        } else {
+          dashLabelEl.textContent = "冷卻中...";
+          dashLabelEl.style.color = "#94a3b8";
+        }
+
+        const warnings = [];
+        if (cat.stunTimer > 0) warnings.push(`🙀 嚇到失控 (${cat.stunTimer.toFixed(1)}s)`);
+        if (cat.slowTimer > 0) warnings.push(`💉 麻醉減速 (${cat.slowTimer.toFixed(1)}s)`);
+
+        if (warnings.length > 0) {
+          statusWarningEl.style.display = "block";
+          statusWarningEl.textContent = warnings.join(" ・ ");
+        } else {
+          statusWarningEl.style.display = "none";
+        }
+      }
+
+      // Circle vs AABB collision helper
+      function resolveCircleRect(cx, cy, r, rx, ry, rw, rh) {
+        const closestX = clamp(cx, rx, rx + rw);
+        const closestY = clamp(cy, ry, ry + rh);
+        const dx = cx - closestX;
+        const dy = cy - closestY;
+        const distSq = dx * dx + dy * dy;
+        if (distSq >= r * r) return null;
+
+        const dist = Math.sqrt(distSq);
+        if (dist > 0.0001) {
+          const overlap = r - dist;
+          return { nx: dx / dist, ny: dy / dist, overlap };
+        } else {
+          // Center inside rect: push out along shallowest axis
+          const leftPen = cx - rx;
+          const rightPen = rx + rw - cx;
+          const topPen = cy - ry;
+          const botPen = ry + rh - cy;
+          const minPen = Math.min(leftPen, rightPen, topPen, botPen);
+          if (minPen === leftPen) return { nx: -1, ny: 0, overlap: leftPen + r };
+          if (minPen === rightPen) return { nx: 1, ny: 0, overlap: rightPen + r };
+          if (minPen === topPen) return { nx: 0, ny: -1, overlap: topPen + r };
+          return { nx: 0, ny: 1, overlap: botPen + r };
+        }
+      }
+
+      function devourTarget(gain, x, y, color, big = false, codexId = null) {
+        const growthMult = saveData.selectedSkin === "calico" ? 1.12 : 1.0;
+        const finalGain = gain * growthMult;
+        cat.targetSize += finalGain;
+        eatenCount += 1;
+        combo += 1;
+        comboTimer = 2.2;
+        if (codexId) {
+          unlockCodex(codexId);
+          if (codexId === "pedestrian" || codexId === "delivery") {
+            saveData.totalHumansEaten += 1;
+            persistSave();
+          }
+        }
+        sfxEat(big);
+        spawnParticles(x, y, color, big ? 20 : 10, big ? 190 : 120);
+        addPopup(x, y - 12, `+${finalGain.toFixed(1)}`, big ? "#fde047" : "#4ade80");
+      }
+
+      // Main Update
+      function update(dt) {
+        if (gameState !== "PLAYING") return;
+        elapsedTime += dt;
+
+        // Smoothly grow/shrink cat size & hitbox radius
+        cat.size = lerp(cat.size, cat.targetSize, Math.min(1, dt * 8));
+        cat.radius = cat.size;
+
+        // Level-up check
+        const curTier = getTierIndex(cat.size);
+        if (curTier > lastTierIdx) {
+          lastTierIdx = curTier;
+          sfxLevelUp();
+          addPopup(cat.x, cat.y - cat.radius - 16, `升級！${TIERS[curTier].name}`, "#f472b6");
+          spawnParticles(cat.x, cat.y, "#fde047", 24, 220);
+        }
+
+        // Timers
+        if (cat.dashTimer > 0) cat.dashTimer = Math.max(0, cat.dashTimer - dt);
+        if (cat.dashCooldown > 0) cat.dashCooldown = Math.max(0, cat.dashCooldown - dt);
+        if (cat.invulnTimer > 0) cat.invulnTimer = Math.max(0, cat.invulnTimer - dt);
+        if (cat.slowTimer > 0) cat.slowTimer = Math.max(0, cat.slowTimer - dt);
+        if (cat.stunTimer > 0) cat.stunTimer = Math.max(0, cat.stunTimer - dt);
+        if (comboTimer > 0) {
+          comboTimer -= dt;
+          if (comboTimer <= 0) combo = 0;
+        }
+
+        // WASD 8-direction movement (disabled while startled by cucumber)
+        let ix = 0, iy = 0;
+        if (cat.stunTimer <= 0) {
+          if (keys["w"] || keys["arrowup"]) iy -= 1;
+          if (keys["s"] || keys["arrowdown"]) iy += 1;
+          if (keys["a"] || keys["arrowleft"]) ix -= 1;
+          if (keys["d"] || keys["arrowright"]) ix += 1;
+        }
+
+        const slowMult = cat.slowTimer > 0 ? 0.5 : 1.0;
+        const skinSpeedMult = saveData.selectedSkin === "black" ? 1.08 : 1.0;
+        const baseSpeed = (215 + Math.sqrt(cat.size) * 26) * slowMult * skinSpeedMult;
+        if (cat.dashTimer > 0 && cat.stunTimer <= 0) {
+          const dashSpeed = baseSpeed * 2.75;
+          cat.vx = cat.dashDirX * dashSpeed;
+          cat.vy = cat.dashDirY * dashSpeed;
+          cat.walkPhase += dt * 22;
+          cat.afterimages.push({ x: cat.x, y: cat.y, angle: cat.angle, radius: cat.radius, alpha: 0.45 });
+        } else {
+          if (ix !== 0 || iy !== 0) {
+            const len = Math.hypot(ix, iy);
+            ix /= len;
+            iy /= len;
+            const targetAngle = Math.atan2(iy, ix);
+            cat.angle = lerpAngle(cat.angle, targetAngle, Math.min(1, dt * 13));
+            cat.vx = lerp(cat.vx, ix * baseSpeed, Math.min(1, dt * 12));
+            cat.vy = lerp(cat.vy, iy * baseSpeed, Math.min(1, dt * 12));
+            cat.walkPhase += dt * 12;
+          } else {
+            cat.vx = lerp(cat.vx, 0, Math.min(1, dt * 10));
+            cat.vy = lerp(cat.vy, 0, Math.min(1, dt * 10));
+          }
+        }
+
+        // Apply knockback decay
+        cat.x += (cat.vx + cat.knockVx) * dt;
+        cat.y += (cat.vy + cat.knockVy) * dt;
+        cat.knockVx = lerp(cat.knockVx, 0, Math.min(1, dt * 8));
+        cat.knockVy = lerp(cat.knockVy, 0, Math.min(1, dt * 8));
+
+        // Clamp to world bounds
+        cat.x = clamp(cat.x, cat.radius, WORLD_SIZE - cat.radius);
+        cat.y = clamp(cat.y, cat.radius, WORLD_SIZE - cat.radius);
+
+        // Update afterimages
+        for (let i = cat.afterimages.length - 1; i >= 0; i--) {
+          cat.afterimages[i].alpha -= dt * 2.4;
+          if (cat.afterimages[i].alpha <= 0) cat.afterimages.splice(i, 1);
+        }
+
+        // Buildings: Devour or Physical Block
+        for (let i = buildings.length - 1; i >= 0; i--) {
+          const b = buildings[i];
+          const hit = resolveCircleRect(cat.x, cat.y, cat.radius, b.x, b.y, b.w, b.h);
+          if (!hit) continue;
+
+          if (cat.size > b.size) {
+            // Devour building!
+            const gain = Math.max(1.5, b.size * 0.14);
+            devourTarget(gain, b.cx, b.cy, b.roof, true, b.codexId);
+            if (b.isPoliceHQ) {
+              policeHQDestroyed = true;
+              policeCars.length = 0;
+              bullets.length = 0;
+              sfxLevelUp();
+              addPopup(b.cx, b.cy - 28, "🏛️ 警察總部瓦解！警力撤退、小黃瓜無效化！", "#4ade80");
+            }
+            buildings.splice(i, 1);
+          } else {
+            // Solid collision blocking
+            cat.x += hit.nx * hit.overlap;
+            cat.y += hit.ny * hit.overlap;
+            if (cat.dashTimer > 0) {
+              // Stop dash against solid wall
+              cat.dashTimer = 0;
+              spawnParticles(cat.x - hit.nx * cat.radius, cat.y - hit.ny * cat.radius, "#cbd5e1", 5, 70);
+            }
+          }
+        }
+
+        // Humans: Wander, Panic & Flee, or Get Devoured
+        const panicDist = 140 + cat.radius * 2.6;
+        for (let i = humans.length - 1; i >= 0; i--) {
+          const h = humans[i];
+          const dx = h.x - cat.x;
+          const dy = h.y - cat.y;
+          const dist = Math.hypot(dx, dy);
+
+          // Check devour
+          if (dist < cat.radius + h.radius * 0.7 && cat.size > h.size) {
+            const gain = Math.max(0.45, h.size * 0.08);
+            devourTarget(gain, h.x, h.y, h.shirt, false, h.codexId);
+            humans.splice(i, 1);
+            continue;
+          }
+
+          // AI: panic if cat is nearby
+          if (dist < panicDist) {
+            h.panicking = true;
+            const fleeAngle = Math.atan2(dy, dx);
+            h.angle = lerpAngle(h.angle, fleeAngle, Math.min(1, dt * 10));
+            h.x += Math.cos(h.angle) * h.fleeSpeed * dt;
+            h.y += Math.sin(h.angle) * h.fleeSpeed * dt;
+            h.walkPhase += dt * 16;
+          } else {
+            h.panicking = false;
+            h.wanderTimer -= dt;
+            if (h.wanderTimer <= 0) {
+              h.angle += rand(-1.4, 1.4);
+              h.wanderTimer = rand(1.0, 3.0);
+            }
+            h.x += Math.cos(h.angle) * h.speed * dt;
+            h.y += Math.sin(h.angle) * h.speed * dt;
+            h.walkPhase += dt * 7;
+          }
+
+          // Keep humans inside world & out of buildings
+          h.x = clamp(h.x, 30, WORLD_SIZE - 30);
+          h.y = clamp(h.y, 30, WORLD_SIZE - 30);
+          for (const b of buildings) {
+            const hit = resolveCircleRect(h.x, h.y, h.radius, b.x, b.y, b.w, b.h);
+            if (hit) {
+              h.x += hit.nx * hit.overlap;
+              h.y += hit.ny * hit.overlap;
+              h.angle = Math.atan2(hit.ny, hit.nx) + rand(-0.5, 0.5);
+            }
+          }
+        }
+
+        // Cars: Drive along roads, Devour or Knockback Cat
+        for (let i = cars.length - 1; i >= 0; i--) {
+          const c = cars[i];
+          c.x += c.vx * dt;
+          c.y += c.vy * dt;
+
+          // Remove off-world cars
+          if (c.x < -140 || c.x > WORLD_SIZE + 140 || c.y < -140 || c.y > WORLD_SIZE + 140) {
+            cars.splice(i, 1);
+            continue;
+          }
+
+          const dx = cat.x - c.x;
+          const dy = cat.y - c.y;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist < cat.radius + c.radius) {
+            if (cat.size > c.size) {
+              const gain = Math.max(1.2, c.size * 0.11);
+              devourTarget(gain, c.x, c.y, c.color, true, "car");
+              cars.splice(i, 1);
+              continue;
+            } else if (cat.invulnTimer <= 0) {
+              // Knockback & size penalty!
+              const nx = dist > 0.01 ? dx / dist : 0;
+              const ny = dist > 0.01 ? dy / dist : -1;
+              const knockForce = 420 + c.size * 5;
+              cat.knockVx = nx * knockForce + c.vx * 0.5;
+              cat.knockVy = ny * knockForce + c.vy * 0.5;
+              cat.dashTimer = 0;
+              cat.invulnTimer = 0.75;
+
+              const loss = Math.min(cat.targetSize - 10, Math.max(1.2, c.size * 0.07));
+              if (loss > 0) {
+                cat.targetSize = Math.max(10, cat.targetSize - loss);
+                addPopup(cat.x, cat.y - cat.radius - 10, `-${loss.toFixed(1)} 撞飛！`, "#ef4444");
+              } else {
+                addPopup(cat.x, cat.y - cat.radius - 10, `撞飛！`, "#ef4444");
+              }
+              combo = 0;
+              sfxHit();
+              spawnParticles(cat.x, cat.y, "#ef4444", 14, 170);
+            }
+          }
+        }
+
+        // Cucumbers (traps): disabled once Police HQ is destroyed!
+        for (let i = cucumbers.length - 1; i >= 0; i--) {
+          const cu = cucumbers[i];
+          cu.bobPhase += dt * 3;
+          if (policeHQDestroyed) continue;
+          const dx = cat.x - cu.x;
+          const dy = cat.y - cu.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < cat.radius + cu.radius && cat.stunTimer <= 0) {
+            const nx = dist > 0.01 ? dx / dist : 0;
+            const ny = dist > 0.01 ? dy / dist : -1;
+            const bounce = 560 + cat.radius * 3;
+            cat.knockVx = nx * bounce;
+            cat.knockVy = ny * bounce;
+            cat.dashTimer = 0;
+            cat.stunTimer = saveData.selectedSkin === "cyber" ? 0.6 : 1.0;
+            sfxStartle();
+            spawnParticles(cu.x, cu.y, "#4ade80", 14, 150);
+            addPopup(cat.x, cat.y - cat.radius - 14, "🙀 小黃瓜！嚇飛！", "#4ade80");
+            cucumbers.splice(i, 1);
+          }
+        }
+
+        // Police Cars: spawn at edges once cat reaches Size >= 22 (unless Police HQ is destroyed)
+        if (!policeHQDestroyed && cat.size >= 22) {
+          policeSpawnTimer += dt;
+          const maxPolice = Math.min(6, 1 + Math.floor((cat.size - 15) / 18));
+          if (policeSpawnTimer >= 4.0 && policeCars.length < maxPolice) {
+            policeSpawnTimer = 0;
+            spawnPoliceCar();
+          }
+        }
+
+        for (let i = policeCars.length - 1; i >= 0; i--) {
+          const p = policeCars[i];
+          p.sirenPhase += dt * 12;
+          const dx = cat.x - p.x;
+          const dy = cat.y - p.y;
+          const dist = Math.hypot(dx, dy);
+          const angleToCat = Math.atan2(dy, dx);
+          p.angle = lerpAngle(p.angle, angleToCat, Math.min(1, dt * 5));
+
+          // Maintain standoff distance
+          const idealDist = 300 + cat.radius * 1.4;
+          if (dist > idealDist + 50) {
+            p.x += Math.cos(angleToCat) * p.speed * dt;
+            p.y += Math.sin(angleToCat) * p.speed * dt;
+          } else if (dist < idealDist - 50) {
+            p.x -= Math.cos(angleToCat) * p.speed * 0.85 * dt;
+            p.y -= Math.sin(angleToCat) * p.speed * 0.85 * dt;
+          } else {
+            // Strafe around cat
+            p.x += Math.cos(angleToCat + Math.PI / 2) * p.speed * 0.55 * dt;
+            p.y += Math.sin(angleToCat + Math.PI / 2) * p.speed * 0.55 * dt;
+          }
+
+          p.x = clamp(p.x, 30, WORLD_SIZE - 30);
+          p.y = clamp(p.y, 30, WORLD_SIZE - 30);
+
+          // Fire tranquilizer dart when in range
+          p.fireTimer -= dt;
+          if (p.fireTimer <= 0 && dist < idealDist + 240) {
+            p.fireTimer = rand(2.1, 3.0);
+            const bSpeed = 360;
+            bullets.push({
+              x: p.x + Math.cos(angleToCat) * 26,
+              y: p.y + Math.sin(angleToCat) * 26,
+              vx: Math.cos(angleToCat) * bSpeed,
+              vy: Math.sin(angleToCat) * bSpeed,
+              angle: angleToCat,
+              life: 2.5
+            });
+            sfxShoot();
+          }
+
+          // Cat collision with police car
+          if (dist < cat.radius + p.radius) {
+            if (cat.size > p.size) {
+              const gain = Math.max(1.8, p.size * 0.12);
+              devourTarget(gain, p.x, p.y, "#38bdf8", true, "police");
+              policeCars.splice(i, 1);
+            } else if (cat.invulnTimer <= 0) {
+              const nx = dist > 0.01 ? -dx / dist : 0;
+              const ny = dist > 0.01 ? -dy / dist : -1;
+              cat.knockVx = nx * 360;
+              cat.knockVy = ny * 360;
+              cat.invulnTimer = 0.6;
+              sfxHit();
+            }
+          }
+        }
+
+        // Tranquilizer Bullets
+        for (let i = bullets.length - 1; i >= 0; i--) {
+          const b = bullets[i];
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          b.life -= dt;
+          if (b.life <= 0 || b.x < 0 || b.x > WORLD_SIZE || b.y < 0 || b.y > WORLD_SIZE) {
+            bullets.splice(i, 1);
+            continue;
+          }
+          if (Math.hypot(b.x - cat.x, b.y - cat.y) < cat.radius + 7) {
+            cat.slowTimer = saveData.selectedSkin === "cyber" ? 1.2 : 2.0;
+            const loss = Math.min(cat.targetSize - 10, Math.max(0.8, cat.size * 0.03));
+            if (loss > 0) cat.targetSize = Math.max(10, cat.targetSize - loss);
+            sfxHit();
+            spawnParticles(b.x, b.y, "#38bdf8", 10, 120);
+            addPopup(cat.x, cat.y - cat.radius - 10, `💉 麻醉減速 -${loss.toFixed(1)}`, "#38bdf8");
+            bullets.splice(i, 1);
+          }
+        }
+
+        // Helicopters: fly across city once cat >= 38
+        if (cat.size >= 38) {
+          heliSpawnTimer += dt;
+          if (heliSpawnTimer >= 5.5 && helicopters.length < 3) {
+            heliSpawnTimer = 0;
+            spawnHelicopter();
+          }
+        }
+        for (let i = helicopters.length - 1; i >= 0; i--) {
+          const hel = helicopters[i];
+          hel.x += hel.vx * dt;
+          hel.y += hel.vy * dt;
+          hel.rotorAngle += dt * 22;
+          if (hel.x < -120 || hel.x > WORLD_SIZE + 120 || hel.y < -120 || hel.y > WORLD_SIZE + 120) {
+            helicopters.splice(i, 1);
+            continue;
+          }
+          if (Math.hypot(hel.x - cat.x, hel.y - cat.y) < cat.radius + hel.radius && cat.size > hel.size) {
+            const gain = Math.max(3.5, hel.size * 0.14);
+            devourTarget(gain, hel.x, hel.y, "#f59e0b", true, "helicopter");
+            helicopters.splice(i, 1);
+          }
+        }
+
+        // Periodic respawns
+        spawnTimer += dt;
+        if (spawnTimer >= 0.65) {
+          spawnTimer = 0;
+          if (humans.length < 135) spawnHuman(false);
+          if (cars.length < 24) spawnCar();
+          if (cucumbers.length < 20) spawnCucumber();
+        }
+
+        // Particles & Popups
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.92;
+          p.vy *= 0.92;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        for (let i = popups.length - 1; i >= 0; i--) {
+          const p = popups[i];
+          p.y -= 36 * dt;
+          p.life -= dt;
+          if (p.life <= 0) popups.splice(i, 1);
+        }
+
+        // Smooth camera follow + wider dynamic zoom-out as cat grows
+        camera.x = lerp(camera.x, cat.x, Math.min(1, dt * 8));
+        camera.y = lerp(camera.y, cat.y, Math.min(1, dt * 8));
+        const visionMult = saveData.selectedSkin === "black" ? 0.85 : 1.0;
+        const targetZoom = clamp((1.55 - Math.log10(Math.max(10, cat.size)) * 0.56) * visionMult, 0.28, 1.35);
+        camera.zoom = lerp(camera.zoom, targetZoom, Math.min(1, dt * 3));
+
+        updateHUD();
+
+        // Check Victory: 80% of map buildings devoured
+        const destructionRatio = (totalBuildingsAtStart - buildings.length) / Math.max(1, totalBuildingsAtStart);
+        if (destructionRatio >= 0.8) {
+          sfxLevelUp();
+          setGameState("VICTORY");
+        }
+      }
+
+      // Drawing helpers
+      function drawWorld() {
+        // City grass / sidewalk base
+        ctx.fillStyle = "#334155";
+        ctx.fillRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+
+        // City blocks (parks / pavement)
+        for (let bx = 0; bx < roadCoords.length - 1; bx++) {
+          for (let by = 0; by < roadCoords.length - 1; by++) {
+            const x = roadCoords[bx] + ROAD_WIDTH / 2;
+            const y = roadCoords[by] + ROAD_WIDTH / 2;
+            ctx.fillStyle = "#475569";
+            ctx.fillRect(x, y, BLOCK_SIZE, BLOCK_SIZE);
+            ctx.fillStyle = "#3f6212";
+            ctx.fillRect(x + 12, y + 12, BLOCK_SIZE - 24, BLOCK_SIZE - 24);
+          }
+        }
+
+        // Roads
+        ctx.fillStyle = "#1e293b";
+        for (const r of roadCoords) {
+          ctx.fillRect(0, r - ROAD_WIDTH / 2, WORLD_SIZE, ROAD_WIDTH);
+          ctx.fillRect(r - ROAD_WIDTH / 2, 0, ROAD_WIDTH, WORLD_SIZE);
+        }
+
+        // Dashed lane markings
+        ctx.strokeStyle = "rgba(250, 204, 21, 0.45)";
+        ctx.lineWidth = 3;
+        ctx.setLineDash([18, 18]);
+        for (const r of roadCoords) {
+          ctx.beginPath();
+          ctx.moveTo(0, r);
+          ctx.lineTo(WORLD_SIZE, r);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(r, 0);
+          ctx.lineTo(r, WORLD_SIZE);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+
+        // World border
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 8;
+        ctx.strokeRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+      }
+
+      function drawSizeBadge(x, y, size, edible) {
+        ctx.save();
+        ctx.font = "bold 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const label = `${size}`;
+        const w = ctx.measureText(label).width + 10;
+        ctx.fillStyle = edible ? "rgba(22, 163, 74, 0.85)" : "rgba(220, 38, 38, 0.85)";
+        ctx.beginPath();
+        ctx.roundRect(x - w / 2, y - 9, w, 18, 6);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.fillText(label, x, y);
+        ctx.restore();
+      }
+
+      function drawHuman(h) {
+        const edible = cat.size > h.size;
+        ctx.save();
+        ctx.translate(h.x, h.y);
+        ctx.rotate(h.angle);
+
+        // Shadow
+        ctx.fillStyle = "rgba(0,0,0,0.28)";
+        ctx.beginPath();
+        ctx.ellipse(2, 3, h.radius * 0.9, h.radius * 0.7, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Swinging arms
+        const swing = Math.sin(h.walkPhase) * 4;
+        ctx.fillStyle = h.skin;
+        ctx.beginPath();
+        ctx.arc(swing, -h.radius * 0.85, 3, 0, Math.PI * 2);
+        ctx.arc(-swing, h.radius * 0.85, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Body / Shirt
+        ctx.fillStyle = h.shirt;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, h.radius * 0.72, h.radius * 0.95, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Delivery backpack
+        if (h.isDelivery) {
+          ctx.fillStyle = "#ec4899";
+          ctx.strokeStyle = "#fff";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.roundRect(-h.radius * 0.95, -h.radius * 0.6, h.radius * 0.65, h.radius * 1.2, 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Head
+        ctx.fillStyle = h.skin;
+        ctx.beginPath();
+        ctx.arc(2, 0, h.radius * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hair
+        ctx.fillStyle = "#1e293b";
+        ctx.beginPath();
+        ctx.arc(0, 0, h.radius * 0.52, Math.PI * 0.5, Math.PI * 1.5);
+        ctx.fill();
+
+        ctx.restore();
+
+        // Panic exclamation
+        if (h.panicking) {
+          ctx.save();
+          ctx.font = "bold 14px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#fde047";
+          ctx.fillText("!", h.x, h.y - h.radius - 12);
+          ctx.restore();
+        } else if (Math.hypot(h.x - cat.x, h.y - cat.y) < 260) {
+          drawSizeBadge(h.x, h.y - h.radius - 12, h.size, edible);
+        }
+      }
+
+      function drawCar(c) {
+        const edible = cat.size > c.size;
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.angle);
+
+        // Shadow
+        ctx.fillStyle = "rgba(0,0,0,0.35)";
+        ctx.beginPath();
+        ctx.roundRect(-c.len / 2 + 4, -c.wid / 2 + 4, c.len, c.wid, 6);
+        ctx.fill();
+
+        // Car body
+        ctx.fillStyle = c.color;
+        ctx.beginPath();
+        ctx.roundRect(-c.len / 2, -c.wid / 2, c.len, c.wid, 6);
+        ctx.fill();
+
+        // Outline based on edible status
+        ctx.strokeStyle = edible ? "#4ade80" : "rgba(255,255,255,0.35)";
+        ctx.lineWidth = edible ? 2.5 : 1.5;
+        ctx.stroke();
+
+        // Windshield
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.roundRect(c.len * 0.08, -c.wid * 0.36, c.len * 0.24, c.wid * 0.72, 3);
+        ctx.fill();
+
+        // Headlights
+        ctx.fillStyle = "#fef08a";
+        ctx.fillRect(c.len / 2 - 3, -c.wid * 0.36, 3, 5);
+        ctx.fillRect(c.len / 2 - 3, c.wid * 0.36 - 5, 3, 5);
+
+        ctx.restore();
+
+        if (Math.hypot(c.x - cat.x, c.y - cat.y) < 380) {
+          drawSizeBadge(c.x, c.y - c.wid / 2 - 14, c.size, edible);
+        }
+      }
+
+      function drawCucumber(cu) {
+        ctx.save();
+        if (policeHQDestroyed) ctx.globalAlpha = 0.25;
+        ctx.translate(cu.x, cu.y + Math.sin(cu.bobPhase) * 1.5);
+        ctx.rotate(cu.angle);
+
+        // Shadow
+        ctx.fillStyle = "rgba(0,0,0,0.3)";
+        ctx.beginPath();
+        ctx.ellipse(2, 4, 16, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Green cucumber body
+        ctx.fillStyle = "#16a34a";
+        ctx.beginPath();
+        ctx.roundRect(-16, -6, 32, 12, 6);
+        ctx.fill();
+
+        // Dark stripes & bumps
+        ctx.strokeStyle = "#14532d";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = "#4ade80";
+        ctx.beginPath();
+        ctx.arc(-7, -2, 1.8, 0, Math.PI * 2);
+        ctx.arc(0, 2, 1.8, 0, Math.PI * 2);
+        ctx.arc(7, -1.5, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawPoliceCar(p) {
+        const edible = cat.size > p.size;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.angle);
+
+        // Shadow
+        ctx.fillStyle = "rgba(0,0,0,0.38)";
+        ctx.beginPath();
+        ctx.roundRect(-p.len / 2 + 4, -p.wid / 2 + 4, p.len, p.wid, 6);
+        ctx.fill();
+
+        // Navy body + white doors
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.roundRect(-p.len / 2, -p.wid / 2, p.len, p.wid, 6);
+        ctx.fill();
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillRect(-p.len * 0.16, -p.wid / 2 + 2, p.len * 0.34, p.wid - 4);
+
+        ctx.strokeStyle = edible ? "#4ade80" : "#38bdf8";
+        ctx.lineWidth = edible ? 2.5 : 1.5;
+        ctx.stroke();
+
+        // Flashing siren bar
+        const redOn = Math.sin(p.sirenPhase) > 0;
+        ctx.fillStyle = redOn ? "#ef4444" : "#7f1d1d";
+        ctx.fillRect(-4, -p.wid * 0.35, 7, p.wid * 0.35);
+        ctx.fillStyle = !redOn ? "#3b82f6" : "#1e3a8a";
+        ctx.fillRect(-4, 0, 7, p.wid * 0.35);
+
+        ctx.restore();
+
+        if (Math.hypot(p.x - cat.x, p.y - cat.y) < 420 + cat.radius) {
+          drawSizeBadge(p.x, p.y - p.wid / 2 - 14, p.size, edible);
+        }
+      }
+
+      function drawBullet(b) {
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(b.angle);
+        ctx.fillStyle = "#38bdf8";
+        ctx.shadowColor = "#38bdf8";
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.roundRect(-9, -3, 18, 6, 3);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(4, -2, 5, 4);
+        ctx.restore();
+      }
+
+      function drawHelicopter(hel) {
+        const edible = cat.size > hel.size;
+        ctx.save();
+        ctx.translate(hel.x, hel.y);
+
+        // Ground shadow offset
+        ctx.fillStyle = "rgba(0,0,0,0.32)";
+        ctx.beginPath();
+        ctx.ellipse(18, 22, 26, 14, hel.angle, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.rotate(hel.angle);
+
+        // Tail boom
+        ctx.fillStyle = "#475569";
+        ctx.fillRect(-34, -3, 24, 6);
+
+        // Fuselage
+        ctx.fillStyle = "#f59e0b";
+        ctx.beginPath();
+        ctx.ellipse(4, 0, 22, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = edible ? "#4ade80" : "#ffffff";
+        ctx.lineWidth = edible ? 2.5 : 1.5;
+        ctx.stroke();
+
+        // Cockpit glass
+        ctx.fillStyle = "#0ea5e9";
+        ctx.beginPath();
+        ctx.ellipse(14, 0, 9, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Spinning Rotor Blades
+        ctx.rotate(hel.rotorAngle);
+        ctx.strokeStyle = "rgba(248, 250, 252, 0.85)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-36, 0);
+        ctx.lineTo(36, 0);
+        ctx.moveTo(0, -36);
+        ctx.lineTo(0, 36);
+        ctx.stroke();
+
+        ctx.restore();
+
+        if (Math.hypot(hel.x - cat.x, hel.y - cat.y) < 460 + cat.radius) {
+          drawSizeBadge(hel.x, hel.y - 36, hel.size, edible);
+        }
+      }
+
+      function drawBuilding(b) {
+        const edible = cat.size > b.size;
+        const elev = b.heightVis;
+
+        // Drop shadow
+        ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
+        ctx.fillRect(b.x + 8, b.y + 8, b.w, b.h);
+
+        // Building base wall
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+
+        // 2.5D Roof shifted up-left
+        const rx = b.x - elev * 0.25;
+        const ry = b.y - elev * 0.45;
+        ctx.fillStyle = b.roof;
+        ctx.fillRect(rx, ry, b.w, b.h);
+
+        ctx.strokeStyle = edible ? "#4ade80" : "rgba(255,255,255,0.22)";
+        ctx.lineWidth = edible ? 3 : 1.5;
+        ctx.strokeRect(rx, ry, b.w, b.h);
+
+        // Rooftop details
+        if (b.isPoliceHQ) {
+          // Police HQ Emblem & Banner
+          ctx.fillStyle = "rgba(56, 189, 248, 0.22)";
+          ctx.fillRect(rx + 12, ry + 12, b.w - 24, b.h - 24);
+          ctx.fillStyle = "#fde047";
+          ctx.font = "bold 20px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("★ 警察總部 ★", rx + b.w / 2, ry + b.h / 2 - 18);
+          ctx.fillStyle = "#f8fafc";
+          ctx.font = "bold 13px sans-serif";
+          ctx.fillText("POLICE HQ", rx + b.w / 2, ry + b.h / 2 + 18);
+        } else if (b.is101) {
+          // Taipei 101 tiered pagoda top + spire
+          ctx.fillStyle = "#14b8a6";
+          ctx.fillRect(rx + b.w * 0.16, ry + b.h * 0.16, b.w * 0.68, b.h * 0.68);
+          ctx.fillStyle = "#99f6e4";
+          ctx.fillRect(rx + b.w * 0.32, ry + b.h * 0.32, b.w * 0.36, b.h * 0.36);
+          ctx.fillStyle = "#fef08a";
+          ctx.beginPath();
+          ctx.arc(rx + b.w / 2, ry + b.h / 2, 5, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (b.windows) {
+          ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+          ctx.fillRect(rx + 8, ry + 8, b.w - 16, b.h - 16);
+          ctx.fillStyle = "rgba(15, 23, 42, 0.45)";
+          ctx.fillRect(rx + b.w * 0.3, ry + b.h * 0.3, b.w * 0.4, b.h * 0.4);
+        }
+
+        // Show size badge when close
+        if (Math.hypot(b.cx - cat.x, b.cy - cat.y) < 360 + cat.radius) {
+          drawSizeBadge(rx + b.w / 2, ry + b.h / 2, b.size, edible);
+        }
+      }
+
+      function drawCatBody(x, y, angle, r, alpha = 1, isAfterimage = false) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+
+        const skinId = saveData.selectedSkin || "orange";
+        const skinBaseMap = {
+          orange: TIERS[getTierIndex(cat.size)].color,
+          calico: "#fef3c7",
+          tuxedo: "#1e293b",
+          black:  "#18181b",
+          cyber:  "#94a3b8"
+        };
+        const tierColor = skinBaseMap[skinId] || "#fb923c";
+
+        if (!isAfterimage) {
+          // Ground shadow
+          ctx.fillStyle = "rgba(0,0,0,0.34)";
+          ctx.beginPath();
+          ctx.ellipse(4, 6, r * 1.05, r * 0.92, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Wagging tail
+          const tailWag = Math.sin(cat.walkPhase * 0.8 + performance.now() * 0.006) * 0.55;
+          ctx.strokeStyle = tierColor;
+          ctx.lineWidth = Math.max(4, r * 0.28);
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.75, 0);
+          ctx.quadraticCurveTo(-r * 1.35, tailWag * r, -r * 1.65, tailWag * r * 1.2);
+          ctx.stroke();
+
+          // Paws (animated)
+          const pawOffset = Math.sin(cat.walkPhase) * r * 0.22;
+          ctx.fillStyle = "#fff7ed";
+          ctx.beginPath();
+          ctx.arc(r * 0.55 + pawOffset, -r * 0.68, r * 0.22, 0, Math.PI * 2);
+          ctx.arc(r * 0.55 - pawOffset, r * 0.68, r * 0.22, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Chubby Cat Body
+        ctx.fillStyle = isAfterimage ? "#38bdf8" : tierColor;
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.1, 0, r * 0.95, r * 0.84, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (!isAfterimage) {
+          if (skinId === "orange") {
+            ctx.strokeStyle = "rgba(124, 45, 18, 0.35)";
+            ctx.lineWidth = Math.max(2, r * 0.12);
+            for (let s = -1; s <= 1; s++) {
+              ctx.beginPath();
+              ctx.arc(-r * 0.2 + s * r * 0.25, 0, r * 0.55, -0.7, 0.7);
+              ctx.stroke();
+            }
+          } else if (skinId === "calico") {
+            ctx.fillStyle = "#f97316";
+            ctx.beginPath();
+            ctx.arc(-r * 0.3, -r * 0.35, r * 0.34, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#1e293b";
+            ctx.beginPath();
+            ctx.arc(-r * 0.15, r * 0.38, r * 0.3, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (skinId === "tuxedo") {
+            ctx.fillStyle = "#f8fafc";
+            ctx.beginPath();
+            ctx.ellipse(r * 0.25, 0, r * 0.42, r * 0.45, 0, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (skinId === "cyber") {
+            ctx.strokeStyle = "#38bdf8";
+            ctx.lineWidth = Math.max(2, r * 0.08);
+            ctx.beginPath();
+            ctx.arc(-r * 0.1, 0, r * 0.65, -1.1, 1.1);
+            ctx.stroke();
+          }
+        }
+
+        // Head
+        ctx.fillStyle = isAfterimage ? "#38bdf8" : tierColor;
+        ctx.beginPath();
+        ctx.arc(r * 0.38, 0, r * 0.68, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (!isAfterimage) {
+          // Ears
+          for (const side of [-1, 1]) {
+            ctx.fillStyle = tierColor;
+            ctx.beginPath();
+            ctx.moveTo(r * 0.2, side * r * 0.42);
+            ctx.lineTo(r * 0.62, side * r * 0.88);
+            ctx.lineTo(r * 0.72, side * r * 0.3);
+            ctx.closePath();
+            ctx.fill();
+
+            // Inner pink ear
+            ctx.fillStyle = "#fda4af";
+            ctx.beginPath();
+            ctx.moveTo(r * 0.32, side * r * 0.45);
+            ctx.lineTo(r * 0.56, side * r * 0.75);
+            ctx.lineTo(r * 0.63, side * r * 0.36);
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          // Eyes
+          const eyeR = Math.max(2.2, r * 0.14);
+          if (skinId === "cyber") {
+            // Cyber glowing visor
+            ctx.fillStyle = "#38bdf8";
+            ctx.beginPath();
+            ctx.roundRect(r * 0.54, -r * 0.42, r * 0.24, r * 0.84, r * 0.1);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = skinId === "black" ? "#fde047" : "#0f172a";
+            ctx.beginPath();
+            ctx.arc(r * 0.68, -r * 0.26, eyeR, 0, Math.PI * 2);
+            ctx.arc(r * 0.68, r * 0.26, eyeR, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Eye shine
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(r * 0.72, -r * 0.29, eyeR * 0.38, 0, Math.PI * 2);
+            ctx.arc(r * 0.72, r * 0.23, eyeR * 0.38, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Cute pink nose
+          ctx.fillStyle = "#fb7185";
+          ctx.beginPath();
+          ctx.arc(r * 0.94, 0, Math.max(2, r * 0.1), 0, Math.PI * 2);
+          ctx.fill();
+
+          // Whiskers
+          ctx.strokeStyle = "rgba(255,255,255,0.75)";
+          ctx.lineWidth = Math.max(1, r * 0.045);
+          for (const side of [-1, 1]) {
+            ctx.beginPath();
+            ctx.moveTo(r * 0.75, side * r * 0.22);
+            ctx.lineTo(r * 0.95, side * r * 0.72);
+            ctx.moveTo(r * 0.65, side * r * 0.26);
+            ctx.lineTo(r * 0.72, side * r * 0.78);
+            ctx.stroke();
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function drawMinimap() {
+        const mapSize = 136;
+        const pad = 16;
+        const mx = viewW - mapSize - pad;
+        const my = viewH - mapSize - pad;
+
+        ctx.save();
+        ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(mx, my, mapSize, mapSize, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        const scale = mapSize / WORLD_SIZE;
+
+        // Buildings on minimap
+        for (const b of buildings) {
+          ctx.fillStyle = b.isPoliceHQ ? "#38bdf8" : "rgba(148, 163, 184, 0.35)";
+          ctx.fillRect(mx + b.x * scale, my + b.y * scale, Math.max(2, b.w * scale), Math.max(2, b.h * scale));
+        }
+
+        // Cars on minimap
+        ctx.fillStyle = "#38bdf8";
+        for (const c of cars) {
+          ctx.fillRect(mx + c.x * scale - 1, my + c.y * scale - 1, 2.5, 2.5);
+        }
+
+        // Cat on minimap
+        ctx.fillStyle = "#fde047";
+        ctx.beginPath();
+        ctx.arc(mx + cat.x * scale, my + cat.y * scale, clamp(cat.radius * scale, 3, 9), 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // Render Loop
+      function render() {
+        ctx.clearRect(0, 0, viewW, viewH);
+
+        ctx.save();
+        // Camera transform
+        ctx.translate(viewW / 2, viewH / 2);
+        ctx.scale(camera.zoom, camera.zoom);
+        ctx.translate(-camera.x, -camera.y);
+
+        drawWorld();
+
+        // Draw cucumbers
+        for (const cu of cucumbers) drawCucumber(cu);
+
+        // Draw humans
+        for (const h of humans) drawHuman(h);
+
+        // Draw cars & police cars
+        for (const c of cars) drawCar(c);
+        for (const p of policeCars) drawPoliceCar(p);
+
+        // Draw tranquilizer bullets
+        for (const b of bullets) drawBullet(b);
+
+        // Draw cat afterimages
+        for (const img of cat.afterimages) {
+          drawCatBody(img.x, img.y, img.angle, img.radius, img.alpha, true);
+        }
+
+        // Draw cat (blink when invulnerable)
+        const blink = cat.invulnTimer > 0 && Math.floor(cat.invulnTimer * 18) % 2 === 0;
+        drawCatBody(cat.x, cat.y, cat.angle, cat.radius, blink ? 0.45 : 1, false);
+
+        // Draw buildings (on top for 2.5D roof feel, unless cat is huge)
+        for (const b of buildings) drawBuilding(b);
+
+        // Draw helicopters flying overhead
+        for (const hel of helicopters) drawHelicopter(hel);
+
+        // Particles
+        for (const p of particles) {
+          ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Floating popups
+        ctx.font = "bold 16px sans-serif";
+        ctx.textAlign = "center";
+        for (const p of popups) {
+          ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+          ctx.fillStyle = p.color;
+          ctx.strokeStyle = "rgba(15, 23, 42, 0.85)";
+          ctx.lineWidth = 3;
+          ctx.strokeText(p.text, p.x, p.y);
+          ctx.fillText(p.text, p.x, p.y);
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+
+        drawMinimap();
+      }
+
+      // Main Loop
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      // UI Buttons & State Transitions
+      function openCodex() {
+        renderCodex();
+        codexOverlay.classList.remove("hidden");
+      }
+
+      startBtn.addEventListener("click", () => {
+        ensureAudio();
+        resetGame();
+        setGameState("PLAYING");
+      });
+
+      resetBtn.addEventListener("click", () => {
+        resetGame();
+        setGameState("PLAYING");
+      });
+
+      pauseBtn.addEventListener("click", () => {
+        if (gameState === "PLAYING") setGameState("PAUSED");
+        else if (gameState === "PAUSED") setGameState("PLAYING");
+      });
+
+      resumeBtn.addEventListener("click", () => {
+        setGameState("PLAYING");
+      });
+
+      pauseRestartBtn.addEventListener("click", () => {
+        resetGame();
+        setGameState("PLAYING");
+      });
+
+      backToTitleBtn.addEventListener("click", () => {
+        resetGame();
+        setGameState("START");
+      });
+
+      victoryRestartBtn.addEventListener("click", () => {
+        resetGame();
+        setGameState("PLAYING");
+      });
+
+      victoryTitleBtn.addEventListener("click", () => {
+        resetGame();
+        setGameState("START");
+      });
+
+      codexBtn.addEventListener("click", () => {
+        if (gameState === "PLAYING") setGameState("PAUSED");
+        openCodex();
+      });
+      startCodexBtn.addEventListener("click", openCodex);
+      pauseCodexBtn.addEventListener("click", openCodex);
+      closeCodexBtn.addEventListener("click", () => {
+        codexOverlay.classList.add("hidden");
+      });
+
+      renderSkinSelector();
+      resetGame();
+      setGameState("START");
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
